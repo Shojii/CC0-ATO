@@ -4044,7 +4044,7 @@
      touch when there is too much to lay down.
   ------------------------------------------------------------------- */
   var PARTICLE_LINES = !!(GLR && GLR.particle) && !/[?&#]strokes\b/.test(location.search + location.hash);
-  var PL = { size:0.95, weld:0.8, budget:(TABLET ? 40000 : 70000), budgetMin:15000, budgetMax:(TABLET ? 40000 : 70000), k:1, rough:0.32, easeIn:0.4, easeOut:0.6, scatter:0.12, reach:2.5, span:0.25, zoomMin:0.12, zoomMax:6, depthMin:0.6, depthMax:1.6, overPx:14, zoomPow:0.35, knotHold:3, knotRamp:0.3, knotRampMin:10, rateIn:0.9, rateOut:0.7, grow:1.8 };
+  var PL = { size:0.95, weld:0.8, budget:(TABLET ? 40000 : 70000), budgetMin:15000, budgetMax:(TABLET ? 40000 : 70000), k:1, rough:0.32, easeIn:0.12, easeOut:0.6, scatter:0.12, reach:2.5, span:0.25, zoomMin:0.12, zoomMax:6, depthMin:0.6, depthMax:1.6, overPx:14, zoomPow:0.35, knotHold:3, knotRamp:0.3, knotRampMin:10, farMin:0.4, farPow:0.5, rateIn:3, rateOut:0.7, grow:1.8 };
   var _plOut = { x:0, y:0, s:1, c:0 };
   var PL_MEM = 96, _biteMem = {};
   function biteMemory(seed){
@@ -4094,6 +4094,12 @@
   function particleLine(pa, pb, style, width, seed, bite){
     var col = GLR.colour(style);
     var size = PL.size * Math.max(0.2, SETTINGS.grainSize);
+    // Seen from further off than the view the visitor lands on (zoomed out,
+    // or a line at the back), the thread gets finer: its particles shrink
+    // with the line's own perspective scale, down to a floor. Closer in they
+    // keep their size.
+    var farK = ((pa.scale + pb.scale)/2) / (FOCAL/Math.max(1, DOF_HOME || DIST_REF));
+    size *= Math.max(PL.farMin, Math.min(1, Math.pow(Math.max(0.0001, farK), PL.farPow)));
     var den = Math.max(0.25, SETTINGS.grainDensity);
     // The spacing only ever thins by halves, and a particle is named by its
     // place on the finest spacing: thinned out, the particles that remain are
@@ -4848,8 +4854,9 @@
   }
   function agedAlpha(el, a){ return Math.max(TRACE_FADE_FLOOR, a * traceAlpha(el)); }
 
-  var NODE_MIN_PX = 5;            // the smallest a junction's cube gets on screen (half its side)
+  var NODE_MIN_PX = 2.5;          // the smallest a junction's cube gets on screen (half its side)
   var NODE_FILL = 0.14, NODE_EDGE = 0.9;   // the cube's frosted body, its edges
+  var NODE_ZOOM_POW = 0.75, NODE_ZOOM_MIN = 0.15, NODE_ZOOM_MAX = 1.8;   // how the cubes' size follows the zoom
   var NODES_AS_ORIGIN = true;     // visitors' junctions drawn like the origin's
   function nodeColor(n, alphaMul){
     alphaMul = alphaMul===undefined?1:alphaMul;
@@ -5580,6 +5587,9 @@
       // Every junction stays a cube you can see, at any zoom: below a few
       // pixels on screen it keeps that size, the way the origin's read up close.
       var minHalf = (n.big ? NODE_MIN_PX*1.35 : NODE_MIN_PX) * (d.grow < 1 ? 0.25 + 0.75*d.grow : 1);
+      // (and that size still follows the zoom, gently: smaller zoomed out,
+      // a little larger closing in, until the cube's own size takes over)
+      minHalf *= Math.max(NODE_ZOOM_MIN, Math.min(NODE_ZOOM_MAX, Math.pow(Math.max(0.0001, p.scale / (FOCAL/Math.max(1, DOF_HOME || DIST_REF))), NODE_ZOOM_POW)));
       halfSize = Math.max(halfSize, minHalf / Math.max(1e-6, p.scale));
       var corners = projectCube(n, halfSize);
       if(corners){
