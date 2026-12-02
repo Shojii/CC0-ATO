@@ -4583,7 +4583,7 @@
     ctx.fill();
     ctx.globalAlpha = NODE_EDGE;
     ctx.strokeStyle = style;
-    ctx.lineWidth = Math.max(0.5, Math.min(width * LINES.cubeWeight, span * 0.07));
+    ctx.lineWidth = NODE_EDGE_W * Math.max(0.5, Math.min(width * LINES.cubeWeight, span * 0.07));
     ctx.beginPath();
     for(var k=0;k<CUBE_EDGES.length;k++){
       var e = CUBE_EDGES[k];
@@ -5201,9 +5201,10 @@
   }
   function agedAlpha(el, a){ return Math.max(TRACE_FADE_FLOOR, a * traceAlpha(el)); }
 
-  var NODE_MIN_PX = 2.5;          // the smallest a junction's cube gets on screen (half its side)
+  var NODE_MIN_PX = 4.5;          // the smallest a junction's cube gets on screen (half its side)
   var NODE_FILL = 0.14, NODE_EDGE = 0.9;   // the cube's frosted body, its edges
-  var NODE_ZOOM_POW = 0.75, NODE_ZOOM_MIN = 0.15, NODE_ZOOM_MAX = 1.8;   // how the cubes' size follows the zoom
+  var NODE_EDGE_W = 0.5;          // the edges' stroke width, as a share of the default
+  var NODE_ZOOM_POW = 0.6, NODE_ZOOM_IN = 0.3, NODE_ZOOM_MIN = 0.35;   // how the cubes' size follows the zoom (out / in)
   var NODES_AS_ORIGIN = true;     // visitors' junctions drawn like the origin's
   function nodeColor(n, alphaMul){
     alphaMul = alphaMul===undefined?1:alphaMul;
@@ -5939,10 +5940,14 @@
       // Every junction stays a cube you can see, at any zoom: below a few
       // pixels on screen it keeps that size, the way the origin's read up close.
       var minHalf = (n.big ? NODE_MIN_PX*1.35 : NODE_MIN_PX) * (d.grow < 1 ? 0.25 + 0.75*d.grow : 1);
-      // (and that size still follows the zoom, gently: smaller zoomed out,
-      // a little larger closing in, until the cube's own size takes over)
-      minHalf *= Math.max(NODE_ZOOM_MIN, Math.min(NODE_ZOOM_MAX, Math.pow(Math.max(0.0001, p.scale / (FOCAL/plHome())), NODE_ZOOM_POW)));
-      halfSize = Math.max(halfSize, minHalf / Math.max(1e-6, p.scale));
+      // The cube's size on screen is set by the zoom alone, largest at the
+      // view the visitor lands on: closing in, the cubes get smaller, so the
+      // lines take over; standing back, they get smaller too, so the form
+      // does not turn into a scatter of blocks.
+      var zk = p.scale / (FOCAL/plHome());
+      var zm = zk > 1 ? Math.pow(zk, -NODE_ZOOM_IN) : Math.pow(Math.max(0.0001, zk), NODE_ZOOM_POW);
+      minHalf *= Math.max(NODE_ZOOM_MIN, Math.min(1, zm));
+      halfSize = minHalf / Math.max(1e-6, p.scale);
       var corners = projectCube(n, halfSize);
       if(corners){
         if(isHoverGroup){
