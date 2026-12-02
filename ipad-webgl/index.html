@@ -2122,7 +2122,7 @@
           <span class="setting-name">Resolution</span>
           <span class="setting-val" id="valIDpr"></span>
         </div>
-        <input type="range" id="iDpr" min="0.75" max="2.5" step="0.05" value="1.5" aria-label="Resolution">
+        <input type="range" id="iDpr" min="0.75" max="2.5" step="0.05" value="2" aria-label="Resolution">
         <span class="setting-note">Pixels drawn per screen point. Lower runs smoother on the iPad, higher is crisper on the wall.</span>
       </div>
     </div>
@@ -2367,7 +2367,7 @@
     grainGravity:0, grainSwirl:0, grainPush:0,
     bgMode:1, bgA:'#FFFFFF', bgB:'#CCCCCC', bgType:0, bgAngle:180, bgInk:1, bgVignette:1,
     // installation
-    iUiScale:1.35, iPadTop:16, iPadBottom:16, iArch:1, iArchScale:1, iArchY:0, iArchC0x:0, iArchC0y:0, iArchC1x:0, iArchC1y:0, iArchC2x:0, iArchC2y:0, iArchC3x:0, iArchC3y:0, iHideAfter:12, iHideFade:1.2, iDpr:1.5, iPick:30, iTouchErode:1,
+    iUiScale:1.35, iPadTop:16, iPadBottom:16, iArch:0, iArchScale:1, iArchY:0, iArchC0x:0, iArchC0y:0, iArchC1x:0, iArchC1y:0, iArchC2x:0, iArchC2y:0, iArchC3x:0, iArchC3y:0, iHideAfter:12, iHideFade:1.2, iDpr:2, iPick:30, iTouchErode:1,
     iIdle:3, iAttract:2, iLoop:60, iRestZoom:1, iSign:1, iSignMax:16,
     iShowZoom:0, iShowEvo:0, iShowSound:1, iShowCount:1, iShowFps:0, iShowExit:1, iCorner:0, iHold:2 };
   var SETTINGS = Object.assign({}, SETTINGS_DEFAULTS);
@@ -3386,7 +3386,7 @@
      about half the pixels to fill; and the particles get a smaller budget. */
   var TABLET = (navigator.maxTouchPoints || 0) > 1 &&
     (/iPad|Android/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent));
-  var DPR = Math.min(window.devicePixelRatio||1, (TABLET && GLR) ? 1.5 : 2.5);
+  var DPR = Math.min(window.devicePixelRatio||1, 2);   // full retina: the hairlines and particles need it to stay smooth
   var W=0, H=0;
 
   var FOCAL_BASE = 900;
@@ -4183,7 +4183,7 @@
   var LINE_DEFAULTS = {
     // the look the particle lines were tuned with
     weight:1.04, opacity:1, cubeWeight:3.2,
-    jitter:2.5, grain:19, passes:4, lead:1.65, dbl:0.85, taper:0.3, life:1.03, lifeSpeed:0.7,
+    jitter:0.625, grain:19, passes:4, lead:1.65, dbl:0.85, taper:0.3, life:1.03, lifeSpeed:0.7,
     dash:0, gap:0.5, cap:0, join:0,
     beamWeight:0.45, beamOpacity:0.4, beamSpread:0.22,
     wave:9.5, waves:1.75, waveSpeed:0.1
@@ -4350,7 +4350,7 @@
      touch when there is too much to lay down.
   ------------------------------------------------------------------- */
   var PARTICLE_LINES = !!(GLR && GLR.particle) && !/[?&#]strokes\b/.test(location.search + location.hash);
-  var PL = { size:0.95, weld:0.75, budget:80000, budgetMin:20000, budgetMax:80000, k:1, rough:0.32, easeIn:0.12, easeOut:0.8, scatter:0.24, reach:2.5, span:0.25, zoomMin:0.12, zoomMax:6, depthMin:0.25, depthMax:1.6, depthPow:1, radiusMax:220, overPx:14, zoomPow:0.35, knotHold:3, knotRamp:0.3, knotRampMin:10, farMin:0.4, farPow:0.5, rateIn:2.5, rateOut:0.25, grow:1.15 };
+  var PL = { size:0.5, weld:1.4, budget:120000, budgetMin:20000, budgetMax:120000, k:1, rough:0.32, easeIn:0.12, easeOut:0.8, scatter:0.24, reach:2.5, span:0.25, zoomMin:0.12, zoomMax:6, depthMin:0.25, depthMax:1.6, depthPow:1, radiusMax:220, overPx:14, zoomPow:0.35, knotHold:3, knotRamp:0.3, knotRampMin:10, farMin:0.4, farPow:0.5, rateIn:2.5, rateOut:0.25, grow:1.15 };
   var _plOut = { x:0, y:0, s:1, c:0 };
   var PL_MEM = 96, _biteMem = {};
   function biteMemory(seed){
@@ -4380,7 +4380,7 @@
     PERF.t = now;
     if(PERF.avg > 21){
       if(PL.budget > PL.budgetMin) PL.budget = Math.max(PL.budgetMin, Math.round(PL.budget * 0.8));
-      else if(DPR > PERF.dprFloor + 0.01){ DPR = Math.max(PERF.dprFloor, DPR - 0.25); resize(); }
+      // (the resolution is never lowered here: below the screen's own the lines go jagged)
     } else if(PERF.avg < 17.5 && PL.budget < PL.budgetMax){
       PL.budget = Math.min(PL.budgetMax, Math.round(PL.budget * 1.05));
     }
@@ -9569,7 +9569,10 @@
     var rs = document.documentElement.style;
     if(archSvg.style.display === 'none'){
       ARCH_BOX = null;
-      ['--arch-top','--arch-bottom','--arch-spring','--arch-left','--arch-w'].forEach(function(v){ rs.setProperty(v, '0px'); });
+      ['--arch-top','--arch-bottom','--arch-spring','--arch-left'].forEach(function(v){ rs.setProperty(v, '0px'); });
+      // no arch: the width falls back to the whole screen (a 0px width
+      // would leave the trace card with none at all)
+      rs.removeProperty('--arch-w');
       return;
     }
     var vw = window.innerWidth, vh = window.innerHeight;
