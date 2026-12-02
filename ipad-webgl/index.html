@@ -734,6 +734,8 @@
   /* everything else kept inside the arch */
   .hud-bottom{ padding-bottom: calc(clamp(14px, 2.4vw, 26px) + var(--pad-top, 16px) + calc(var(--arch-bottom, 0px) / var(--ui-scale, 1)) - var(--leave-pad, 0px)); }
   html.install #nodeTip{ bottom:calc(clamp(14px, 2.4vw, 26px) + 76px + var(--pad-top, 16px) + calc(var(--arch-bottom, 0px) / var(--ui-scale, 1))); }
+  /* the point card sits 15% of the screen higher (zoomed by --ui-scale, so divided back) */
+  html.install #nodeTip{ bottom:calc(clamp(14px, 2.4vw, 26px) + 76px + var(--pad-top, 16px) + calc(var(--arch-bottom, 0px) / var(--ui-scale, 1)) + calc(15vh / var(--ui-scale, 1))); }
   .toast, .nudge{ top:calc(clamp(14px, 2.4vw, 26px) + var(--pad-top, 16px) + 64px + calc(var(--arch-top, 0px) / var(--ui-scale, 1))); }
   .nudge{ text-shadow: 0 0 6px var(--surface), 0 0 12px var(--surface); max-width:min(440px, calc(100vw - 60px)); }
   .hud-corner--left{ margin-left: calc(var(--arch-left, 0px) / var(--ui-scale, 1)); margin-top: calc((var(--arch-top, 0px) + var(--arch-spring, 0px)) / var(--ui-scale, 1)); }
